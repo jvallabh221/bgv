@@ -1,0 +1,1397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>DraconX — Employment Background Verification</title>
+<meta name="description" content="Secure employment background verification intake for DraconX." />
+<link rel="icon" type="image/png" href="/assets/favicon.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --ink:#0f3d3a;          /* dark teal — brand primary surface */
+    --ink-deep:#08231f;     /* deeper teal for depth */
+    --ink-line:#1d534f;     /* hairlines on teal */
+    --lime:#c8f8a9;         /* accent — progress / verified */
+    --lime-deep:#9fe07a;
+    --paper:#f2f5f1;        /* page background */
+    --white:#ffffff;
+    --black:#000000;
+    --text:#16201e;         /* near-black body text */
+    --muted:#5b6b67;        /* secondary text */
+    --faint:#8a9994;        /* tertiary / placeholders */
+    --border:#dde4df;       /* input + card hairline */
+    --border-strong:#c3cdc7;
+    --field:#f7faf7;        /* input fill */
+    --danger:#b23a2e;
+    --danger-bg:#fbeeec;
+    --ok:#1f6f4a;
+    --serif:"Times New Roman", Times, Georgia, serif;
+    --sans:"DM Sans", system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    --shadow:0 1px 2px rgba(8,35,31,.05), 0 12px 32px -16px rgba(8,35,31,.28);
+    --radius:14px;
+    --radius-sm:10px;
+  }
+
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    font-family:var(--sans);
+    color:var(--text);
+    background:var(--paper);
+    -webkit-font-smoothing:antialiased;
+    text-rendering:optimizeLegibility;
+    line-height:1.5;
+  }
+  ::selection{background:var(--lime);color:var(--ink-deep)}
+
+  /* ---------- App shell ---------- */
+  .app{
+    min-height:100vh;
+    display:grid;
+    grid-template-columns:minmax(320px,400px) 1fr;
+  }
+
+  /* ---------- Trust rail ---------- */
+  .rail{
+    position:relative;
+    overflow:hidden;
+    background:var(--ink);
+    color:#dcefe2;
+    padding:40px 38px 32px;
+    display:flex;
+    flex-direction:column;
+  }
+  .rail-guilloche{
+    position:absolute;
+    inset:0;
+    pointer-events:none;
+    opacity:.5;
+  }
+  .rail-guilloche svg{position:absolute;width:560px;height:560px}
+  .rail-gx-top{top:-150px;right:-190px}
+  .rail-gx-bottom{bottom:-220px;left:-200px;opacity:.6}
+  .rail-fade{
+    position:absolute;inset:0;pointer-events:none;
+    background:linear-gradient(180deg,rgba(8,35,31,.0) 40%,rgba(8,35,31,.55) 100%);
+  }
+  .rail > *{position:relative;z-index:1}
+
+  .brand{display:flex;align-items:center;gap:0}
+  .brand img{height:34px;width:auto;display:block}
+  .rail-eyebrow{
+    margin:34px 0 0;
+    font-size:11.5px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;
+    color:var(--lime);
+  }
+  .rail-title{
+    font-family:var(--serif);
+    font-weight:400;
+    font-size:32px;
+    line-height:1.12;
+    letter-spacing:.005em;
+    color:var(--white);
+    margin:10px 0 6px;
+  }
+  .rail-sub{
+    font-size:14px;color:#a8c8bd;max-width:30ch;margin:0;
+  }
+  .rail-sub .welcome{display:block;color:#fff;font-weight:600;font-size:16px;margin-bottom:6px}
+  .rail-sub .welcome::first-letter{color:#fff}
+
+  /* Step tracker */
+  .nav-steps{list-style:none;margin:36px 0 0;padding:0;display:flex;flex-direction:column;gap:2px}
+  .nav-step{
+    display:grid;grid-template-columns:30px 1fr;align-items:center;gap:14px;
+    padding:11px 12px;border-radius:10px;
+    color:#9fc0b5;cursor:default;
+    transition:background .2s ease,color .2s ease;
+  }
+  .nav-step .num{
+    display:grid;place-items:center;width:30px;height:30px;border-radius:50%;
+    border:1.5px solid var(--ink-line);
+    font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;
+    color:#9fc0b5;background:transparent;
+    transition:all .25s ease;
+  }
+  .nav-step .nm{font-size:14.5px;font-weight:500;letter-spacing:.01em}
+  .nav-step[aria-current="step"]{background:rgba(200,248,169,.08);color:var(--white)}
+  .nav-step[aria-current="step"] .num{
+    border-color:var(--lime);color:var(--ink-deep);background:var(--lime);
+    box-shadow:0 0 0 4px rgba(200,248,169,.14);
+  }
+  .nav-step.is-done{color:#cfe7db}
+  .nav-step.is-done .num{
+    border-color:var(--lime-deep);background:transparent;color:var(--lime);
+  }
+  .nav-step.is-done .num::after{content:"✓";font-size:14px;font-weight:700}
+  .nav-step.is-done .num .n{display:none}
+
+  .rail-foot{margin-top:auto;padding-top:30px}
+  .assurance{
+    display:flex;gap:12px;align-items:flex-start;
+    border-top:1px solid var(--ink-line);
+    padding-top:20px;
+  }
+  .assurance svg{flex:none;margin-top:1px}
+  .assurance b{color:var(--white);font-weight:600;font-size:13.5px}
+  .assurance p{margin:3px 0 0;font-size:12.5px;color:#9fc0b5;line-height:1.45}
+  .session{
+    margin-top:18px;font-size:11.5px;color:#7fa599;
+    display:flex;align-items:center;gap:8px;
+  }
+  .session .ref{
+    font-variant-numeric:tabular-nums;letter-spacing:.04em;color:#bfe3d4;
+    font-weight:500;
+  }
+  .session .dot{width:7px;height:7px;border-radius:50%;background:var(--lime);
+    box-shadow:0 0 0 3px rgba(200,248,169,.18)}
+
+  /* ---------- Mobile topbar (hidden on desktop) ---------- */
+  .topbar{display:none}
+
+  /* ---------- Form sheet ---------- */
+  .sheet{
+    display:flex;flex-direction:column;align-items:center;
+    padding:56px 40px 64px;
+  }
+  .sheet-inner{width:100%;max-width:620px}
+
+  .step-head{margin:0 0 28px}
+  .step-kicker{
+    font-size:12px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;
+    color:var(--ink);display:flex;align-items:center;gap:10px;margin-bottom:14px;
+  }
+  .step-kicker .k-num{color:var(--faint)}
+  .step-kicker .k-bar{flex:1;height:1px;background:var(--border)}
+  .step-title{
+    font-family:var(--serif);font-weight:400;font-size:34px;line-height:1.1;
+    color:var(--text);margin:0 0 8px;letter-spacing:.004em;
+  }
+  .step-lede{margin:0;color:var(--muted);font-size:15.5px;max-width:52ch}
+
+  /* steps visibility — single class controls it (no hidden-attr conflict) */
+  .step{display:none}
+  .step.is-active{display:block;animation:rise .42s cubic-bezier(.2,.7,.2,1) both}
+  @keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+  /* ---------- Fields ---------- */
+  .grid{display:grid;gap:18px 20px}
+  .col-2{grid-template-columns:1fr 1fr}
+  .col-3{grid-template-columns:1fr 1fr 1fr}
+  .span-2{grid-column:1 / -1}
+
+  .field{display:flex;flex-direction:column;min-width:0}
+  .label{
+    font-size:13.5px;font-weight:600;color:var(--text);margin-bottom:7px;
+    display:flex;align-items:baseline;gap:7px;
+  }
+  .label .opt{font-weight:400;color:var(--faint);font-size:12px;letter-spacing:.02em}
+  .req{color:var(--danger);font-weight:700}
+  .hint{font-size:12.5px;color:var(--muted);margin:7px 0 0;line-height:1.45}
+
+  .input,.select,textarea.input{
+    font-family:var(--sans);font-size:16px;color:var(--text);
+    background:var(--field);
+    border:1.5px solid var(--border);
+    border-radius:var(--radius-sm);
+    padding:12px 14px;width:100%;
+    transition:border-color .16s ease,background .16s ease,box-shadow .16s ease;
+    appearance:none;
+  }
+  .input::placeholder{color:var(--faint)}
+  .input:hover,.select:hover{border-color:var(--border-strong)}
+  .input:focus,.select:focus,textarea.input:focus{
+    outline:none;border-color:var(--ink);background:var(--white);
+    box-shadow:0 0 0 4px rgba(15,61,58,.10);
+  }
+  textarea.input{resize:vertical;min-height:90px;line-height:1.5}
+  .select{
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%235b6b67' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+    background-repeat:no-repeat;background-position:right 14px center;padding-right:40px;cursor:pointer;
+  }
+
+  /* numeric / secure inputs */
+  .input.tnum{font-variant-numeric:tabular-nums;letter-spacing:.04em}
+
+  /* SSN field */
+  .ssn-wrap{position:relative;display:flex}
+  .ssn-wrap .input{padding-right:108px;letter-spacing:.16em;font-variant-numeric:tabular-nums}
+  .ssn-toggle{
+    position:absolute;right:6px;top:50%;transform:translateY(-50%);
+    display:flex;align-items:center;gap:6px;
+    background:transparent;border:0;cursor:pointer;
+    font-family:var(--sans);font-size:12.5px;font-weight:600;color:var(--ink);
+    padding:8px 10px;border-radius:8px;letter-spacing:0;
+  }
+  .ssn-toggle:hover{background:rgba(15,61,58,.07)}
+  .ssn-toggle:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+  .secure-tag{
+    display:inline-flex;align-items:center;gap:7px;margin-top:9px;
+    font-size:12px;color:var(--ok);font-weight:500;
+  }
+  .secure-tag svg{flex:none}
+
+  /* choice (radio) pills */
+  fieldset{border:0;margin:0;padding:0;min-width:0}
+  .choices{display:flex;gap:10px;flex-wrap:wrap}
+  .choice{
+    position:relative;flex:1 1 0;min-width:120px;
+  }
+  .choice input{position:absolute;opacity:0;inset:0;cursor:pointer;margin:0}
+  .choice span{
+    display:flex;align-items:center;justify-content:center;gap:8px;
+    padding:12px 14px;border:1.5px solid var(--border);border-radius:var(--radius-sm);
+    background:var(--field);font-size:14.5px;font-weight:500;color:var(--text);
+    cursor:pointer;transition:all .16s ease;text-align:center;
+  }
+  .choice input:hover + span{border-color:var(--border-strong)}
+  .choice input:checked + span{
+    border-color:var(--ink);background:#eef5f1;color:var(--ink);font-weight:600;
+    box-shadow:inset 0 0 0 1px var(--ink);
+  }
+  .choice input:focus-visible + span{outline:2px solid var(--ink);outline-offset:2px}
+
+  /* checkbox rows (consent) */
+  .check{
+    display:grid;grid-template-columns:24px 1fr;gap:14px;align-items:start;
+    padding:16px;border:1.5px solid var(--border);border-radius:var(--radius-sm);
+    background:var(--field);cursor:pointer;transition:border-color .16s ease,background .16s ease;
+    margin-bottom:12px;
+  }
+  .check:hover{border-color:var(--border-strong)}
+  .check input{
+    appearance:none;width:24px;height:24px;border:1.5px solid var(--border-strong);
+    border-radius:7px;background:var(--white);cursor:pointer;margin:1px 0 0;flex:none;
+    display:grid;place-items:center;transition:all .16s ease;
+  }
+  .check input:checked{background:var(--ink);border-color:var(--ink)}
+  .check input:checked::after{content:"✓";color:var(--lime);font-size:14px;font-weight:800}
+  .check input:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+  .check.is-checked{border-color:var(--ink);background:#eef5f1}
+  .check .ctext{font-size:14px;color:var(--text);line-height:1.5}
+  .check .ctext b{font-weight:600}
+
+  /* repeatable cards (employers / previous address) */
+  .card{
+    border:1.5px solid var(--border);border-radius:var(--radius);
+    padding:22px 22px 24px;background:var(--white);margin-bottom:16px;position:relative;
+  }
+  .card-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;gap:12px}
+  .card-head h3{
+    font-family:var(--sans);font-size:13px;font-weight:700;letter-spacing:.08em;
+    text-transform:uppercase;color:var(--ink);margin:0;display:flex;align-items:center;gap:9px;
+  }
+  .card-head .pin{width:22px;height:22px;border-radius:6px;background:#eef5f1;color:var(--ink);
+    display:grid;place-items:center;font-size:12px;font-weight:700;border:1px solid var(--border)}
+  .link-btn{
+    background:transparent;border:0;color:var(--muted);font-family:var(--sans);
+    font-size:13px;font-weight:600;cursor:pointer;padding:6px 8px;border-radius:7px;
+    display:inline-flex;align-items:center;gap:6px;
+  }
+  .link-btn:hover{color:var(--danger);background:var(--danger-bg)}
+  .link-btn:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+  .add-btn{
+    width:100%;padding:14px;border:1.5px dashed var(--border-strong);border-radius:var(--radius-sm);
+    background:transparent;color:var(--ink);font-family:var(--sans);font-size:14.5px;font-weight:600;
+    cursor:pointer;display:flex;align-items:center;justify-content:center;gap:9px;
+    transition:all .16s ease;
+  }
+  .add-btn:hover{background:#eef5f1;border-color:var(--ink)}
+  .add-btn:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+
+  .reveal-row{margin-top:4px}
+
+  /* validation */
+  .field.invalid .input,.field.invalid .select{border-color:var(--danger);background:var(--danger-bg)}
+  .field.invalid .input:focus,.field.invalid .select:focus{box-shadow:0 0 0 4px rgba(178,58,46,.12)}
+  .err{
+    display:none;font-size:12.5px;color:var(--danger);font-weight:500;margin-top:7px;
+    align-items:center;gap:6px;
+  }
+  .field.invalid .err,fieldset.invalid .err{display:flex}
+  fieldset.invalid .choice span{border-color:var(--danger)}
+  .check.invalid{border-color:var(--danger);background:var(--danger-bg)}
+
+  /* disclosure */
+  .disclosure{
+    border:1.5px solid var(--border);border-radius:var(--radius);background:var(--white);
+    padding:0;margin:0 0 22px;overflow:hidden;
+  }
+  .disclosure-head{
+    padding:16px 20px;background:#eef5f1;border-bottom:1px solid var(--border);
+    font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--ink);
+  }
+  .disclosure-body{
+    padding:20px;max-height:230px;overflow:auto;font-family:var(--serif);
+    font-size:15px;line-height:1.6;color:#2c3a37;
+  }
+  .disclosure-body p{margin:0 0 12px}
+  .disclosure-body p:last-child{margin-bottom:0}
+
+  /* review summary */
+  .review{border:1.5px solid var(--border);border-radius:var(--radius);background:var(--white);overflow:hidden;margin-bottom:26px}
+  .review-group + .review-group{border-top:8px solid var(--paper)}
+  .review-gt{
+    padding:13px 20px;background:#fafcfa;border-bottom:1px solid var(--border);
+    display:flex;align-items:center;justify-content:space-between;
+  }
+  .review-gt span{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--ink)}
+  .review-gt button{
+    background:transparent;border:0;color:var(--muted);font-family:var(--sans);font-size:12.5px;
+    font-weight:600;cursor:pointer;padding:4px 6px;border-radius:6px;
+  }
+  .review-gt button:hover{color:var(--ink);background:#eef5f1}
+  .review-row{display:grid;grid-template-columns:160px 1fr;gap:16px;padding:11px 20px;font-size:14px}
+  .review-row + .review-row{border-top:1px solid var(--border)}
+  .review-row dt{color:var(--muted);font-weight:500}
+  .review-row dd{margin:0;color:var(--text);font-weight:500;word-break:break-word}
+  .review-row dd.empty{color:var(--faint);font-weight:400;font-style:italic}
+
+  /* ---------- Footer nav ---------- */
+  .actions{
+    display:flex;align-items:center;justify-content:space-between;gap:16px;
+    margin-top:38px;padding-top:26px;border-top:1px solid var(--border);
+  }
+  .actions .left{color:var(--faint);font-size:13px;font-variant-numeric:tabular-nums}
+  .actions .right{display:flex;gap:12px}
+  .btn{
+    font-family:var(--sans);font-size:15px;font-weight:600;letter-spacing:.01em;
+    padding:13px 24px;border-radius:11px;cursor:pointer;border:1.5px solid transparent;
+    transition:transform .12s ease,background .16s ease,box-shadow .16s ease,border-color .16s ease;
+    display:inline-flex;align-items:center;gap:10px;
+  }
+  .btn:active{transform:translateY(1px)}
+  .btn:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+  .btn-primary{background:var(--ink);color:var(--white)}
+  .btn-primary:hover{background:var(--ink-deep);box-shadow:0 10px 24px -12px rgba(8,35,31,.6)}
+  .btn-primary svg{transition:transform .16s ease}
+  .btn-primary:hover svg{transform:translateX(3px)}
+  .btn-ghost{background:transparent;color:var(--ink);border-color:var(--border-strong)}
+  .btn-ghost:hover{background:var(--white);border-color:var(--ink)}
+  .btn-ghost.hidden{visibility:hidden}
+
+  /* ---------- Confirmation ---------- */
+  .done{display:none;text-align:center;padding:30px 0}
+  .done.is-active{display:block;animation:rise .5s cubic-bezier(.2,.7,.2,1) both}
+  .seal{
+    width:96px;height:96px;margin:0 auto 26px;border-radius:50%;
+    background:var(--ink);display:grid;place-items:center;position:relative;
+    box-shadow:0 0 0 8px #eef5f1, 0 18px 40px -18px rgba(8,35,31,.5);
+  }
+  .seal svg{color:var(--lime)}
+  .done h2{font-family:var(--serif);font-weight:400;font-size:34px;margin:0 0 12px;color:var(--text)}
+  .done p{color:var(--muted);font-size:16px;max-width:46ch;margin:0 auto 8px}
+  .done .ref-card{
+    display:inline-flex;flex-direction:column;gap:4px;margin:26px auto 0;padding:18px 30px;
+    background:var(--white);border:1.5px solid var(--border);border-radius:var(--radius);
+  }
+  .done .ref-card span{font-size:12px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+  .done .ref-card b{font-size:21px;font-family:var(--sans);font-weight:700;color:var(--ink);
+    font-variant-numeric:tabular-nums;letter-spacing:.04em}
+  .done .next{margin-top:30px;text-align:left;max-width:440px;margin-left:auto;margin-right:auto;
+    border-top:1px solid var(--border);padding-top:24px}
+  .done .next h3{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--ink);margin:0 0 14px}
+  .done .next li{color:var(--muted);font-size:14.5px;margin-bottom:10px;list-style:none;
+    display:grid;grid-template-columns:22px 1fr;gap:10px;align-items:start}
+  .done .next li svg{margin-top:2px;color:var(--lime-deep)}
+  .done .next ol{margin:0;padding:0}
+
+  /* ---------- Responsive ---------- */
+  @media (max-width:900px){
+    .app{grid-template-columns:1fr}
+    .rail{display:none}
+    .topbar{
+      display:block;position:sticky;top:0;z-index:20;
+      background:var(--ink);color:var(--white);padding:14px 18px 0;
+    }
+    .topbar-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+    .topbar img{height:26px}
+    .topbar .secure{display:inline-flex;align-items:center;gap:7px;font-size:12px;color:#bfe3d4;font-weight:500}
+    .topbar-welcome{margin-top:12px;font-size:14px;color:#bfe3d4}
+    .topbar-welcome b{color:#fff;font-weight:600}
+    .topbar .progress{margin-top:14px;padding-bottom:14px}
+    .topbar .ptrack{height:5px;background:var(--ink-line);border-radius:99px;overflow:hidden}
+    .topbar .pfill{height:100%;background:var(--lime);border-radius:99px;width:20%;
+      transition:width .4s cubic-bezier(.2,.7,.2,1)}
+    .topbar .pmeta{display:flex;justify-content:space-between;margin-top:9px;font-size:12px;color:#9fc0b5}
+    .topbar .pmeta b{color:var(--white);font-weight:600}
+    .sheet{padding:34px 20px 56px}
+    .step-title{font-size:27px}
+    .rail-title{font-size:27px}
+  }
+  @media (max-width:560px){
+    .col-2,.col-3{grid-template-columns:1fr}
+    .actions{flex-direction:column-reverse;align-items:stretch}
+    .actions .right{flex-direction:column-reverse}
+    .actions .btn{width:100%;justify-content:center}
+    .actions .left{text-align:center}
+    .sheet{padding:26px 16px 48px}
+  }
+
+  @media (prefers-reduced-motion:reduce){
+    *{animation-duration:.001ms !important;transition-duration:.001ms !important}
+    .topbar .pfill{transition:none}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ============ TRUST RAIL ============ -->
+  <aside class="rail">
+    <div class="rail-guilloche" aria-hidden="true">
+      <div class="rail-gx-top"><svg id="gx1" viewBox="0 0 400 400"></svg></div>
+      <div class="rail-gx-bottom"><svg id="gx2" viewBox="0 0 400 400"></svg></div>
+    </div>
+    <div class="rail-fade" aria-hidden="true"></div>
+
+    <div class="brand">
+      <img src="/assets/logo.png" alt="DraconX" />
+    </div>
+
+    <p class="rail-eyebrow">Pre-employment screening</p>
+    <h1 class="rail-title">Background<br/>verification</h1>
+    <p class="rail-sub"><span class="welcome">Welcome, __CANDIDATE_NAME__.</span> A few short sections — your details are encrypted and used only for the check you authorize.</p>
+
+    <ol class="nav-steps" id="navSteps" aria-label="Verification progress">
+      <li class="nav-step" data-step="0"><span class="num"><span class="n">1</span></span><span class="nm">Identity</span></li>
+      <li class="nav-step" data-step="1"><span class="num"><span class="n">2</span></span><span class="nm">Address history</span></li>
+      <li class="nav-step" data-step="2"><span class="num"><span class="n">3</span></span><span class="nm">Work authorization</span></li>
+      <li class="nav-step" data-step="3"><span class="num"><span class="n">4</span></span><span class="nm">Employment</span></li>
+      <li class="nav-step" data-step="4"><span class="num"><span class="n">5</span></span><span class="nm">Review &amp; authorize</span></li>
+    </ol>
+
+    <div class="rail-foot">
+      <div class="assurance">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#c8f8a9" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        <div>
+          <b>Encrypted &amp; confidential</b>
+          <p>Submitted over a secure connection. Your SSN is masked and never shared beyond your authorized check.</p>
+        </div>
+      </div>
+      <div class="session">
+        <span class="dot"></span>
+        <span>Secure session</span>
+        <span class="ref" id="sessionRef">DRX-………</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ============ MOBILE TOPBAR ============ -->
+  <div class="topbar">
+    <div class="topbar-row">
+      <img src="/assets/logo.png" alt="DraconX" />
+      <span class="secure">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#c8f8a9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        Secure
+      </span>
+    </div>
+    <div class="topbar-welcome">Welcome, <b>__CANDIDATE_NAME__</b></div>
+    <div class="progress">
+      <div class="ptrack"><div class="pfill" id="pfill"></div></div>
+      <div class="pmeta"><span id="pname">Identity</span><span>Step <b id="pnum">1</b> of 5</span></div>
+    </div>
+  </div>
+
+  <!-- ============ FORM SHEET ============ -->
+  <main class="sheet">
+    <div class="sheet-inner">
+      <form id="form" novalidate autocomplete="off">
+
+        <!-- STEP 1 — IDENTITY -->
+        <section class="step is-active" data-step="0" aria-labelledby="t0">
+          <header class="step-head">
+            <div class="step-kicker"><span class="k-num">01</span> Identity <span class="k-bar"></span></div>
+            <h2 class="step-title" id="t0" tabindex="-1">Tell us who you are</h2>
+            <p class="step-lede">Enter your legal name exactly as it appears on your government ID. This is what we verify against.</p>
+          </header>
+
+          <div class="grid col-3">
+            <div class="field">
+              <label class="label" for="firstName">Legal first name <span class="req" aria-hidden="true">*</span></label>
+              <input class="input" id="firstName" name="firstName" autocomplete="off" />
+              <p class="err">Enter your legal first name.</p>
+            </div>
+            <div class="field">
+              <label class="label" for="middleName">Middle name <span class="opt">Optional</span></label>
+              <input class="input" id="middleName" name="middleName" autocomplete="off" />
+            </div>
+            <div class="field">
+              <label class="label" for="lastName">Legal last name <span class="req" aria-hidden="true">*</span></label>
+              <input class="input" id="lastName" name="lastName" autocomplete="off" />
+              <p class="err">Enter your legal last name.</p>
+            </div>
+          </div>
+
+          <div class="grid col-2" style="margin-top:18px">
+            <div class="field">
+              <label class="label" for="otherNames">Other names used <span class="opt">Optional</span></label>
+              <input class="input" id="otherNames" name="otherNames" placeholder="Maiden name, aliases…" />
+              <p class="hint">Anything you’ve been known by professionally or legally.</p>
+            </div>
+            <div class="field">
+              <label class="label" for="dob">Date of birth <span class="req" aria-hidden="true">*</span></label>
+              <input class="input tnum" id="dob" name="dob" type="date" />
+              <p class="err">Enter a valid date of birth.</p>
+            </div>
+          </div>
+
+          <div class="grid" style="margin-top:18px">
+            <div class="field span-2">
+              <label class="label" for="ssn">Social Security Number <span class="req" aria-hidden="true">*</span></label>
+              <div class="ssn-wrap">
+                <input class="input" id="ssn" name="ssn" type="password" inputmode="numeric"
+                       autocomplete="off" placeholder="•••-••-••••" maxlength="11" aria-describedby="ssnHelp" />
+                <button type="button" class="ssn-toggle" id="ssnToggle" aria-pressed="false" aria-label="Show Social Security Number">
+                  <svg id="ssnEye" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                  <span id="ssnToggleText">Show</span>
+                </button>
+              </div>
+              <span class="secure-tag" id="ssnHelp">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                Encrypted in transit. Used only for your authorized background check.
+              </span>
+              <p class="err">Enter a valid 9-digit Social Security number.</p>
+            </div>
+          </div>
+
+          <div class="grid col-2" style="margin-top:18px">
+            <div class="field">
+              <label class="label" for="email">Email <span class="req" aria-hidden="true">*</span></label>
+              <input class="input" id="email" name="email" type="email" inputmode="email" placeholder="name@example.com" />
+              <p class="err">Enter a valid email like name@example.com.</p>
+            </div>
+            <div class="field">
+              <label class="label" for="phone">Mobile phone <span class="req" aria-hidden="true">*</span></label>
+              <input class="input tnum" id="phone" name="phone" type="tel" inputmode="tel" placeholder="(555) 123-4567" maxlength="14" />
+              <p class="err">Enter a 10-digit phone number.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- STEP 2 — ADDRESS HISTORY -->
+        <section class="step" data-step="1" aria-labelledby="t1">
+          <header class="step-head">
+            <div class="step-kicker"><span class="k-num">02</span> Address history <span class="k-bar"></span></div>
+            <h2 class="step-title" id="t1" tabindex="-1">Where you’ve lived</h2>
+            <p class="step-lede">We confirm residency as part of the check. If you’ve been at your current address less than 5 years, add your previous one.</p>
+          </header>
+
+          <div class="grid">
+            <div class="field span-2">
+              <label class="label" for="addr1">Current street address <span class="req" aria-hidden="true">*</span></label>
+              <input class="input" id="addr1" name="addr1" placeholder="123 Main St" />
+              <p class="err">Enter your current street address.</p>
+            </div>
+            <div class="field span-2">
+              <label class="label" for="addr2">Apartment, suite, unit <span class="opt">Optional</span></label>
+              <input class="input" id="addr2" name="addr2" />
+            </div>
+          </div>
+
+          <div class="grid col-3" style="margin-top:18px">
+            <div class="field">
+              <label class="label" for="city">City <span class="req" aria-hidden="true">*</span></label>
+              <input class="input" id="city" name="city" />
+              <p class="err">Enter your city.</p>
+            </div>
+            <div class="field">
+              <label class="label" for="state">State <span class="req" aria-hidden="true">*</span></label>
+              <select class="select" id="state" name="state"><option value="">Select…</option></select>
+              <p class="err">Select your state.</p>
+            </div>
+            <div class="field">
+              <label class="label" for="zip">ZIP code <span class="req" aria-hidden="true">*</span></label>
+              <input class="input tnum" id="zip" name="zip" inputmode="numeric" maxlength="10" placeholder="00000" />
+              <p class="err">Enter a valid ZIP code.</p>
+            </div>
+          </div>
+
+          <div class="grid col-2" style="margin-top:18px">
+            <div class="field">
+              <label class="label" for="resYears">Years at this address <span class="req" aria-hidden="true">*</span></label>
+              <input class="input tnum" id="resYears" name="resYears" inputmode="numeric" maxlength="2" placeholder="e.g. 3" />
+              <p class="err">Enter how many years (a number).</p>
+            </div>
+            <div class="field">
+              <label class="label" for="resMonths">Additional months <span class="opt">Optional</span></label>
+              <input class="input tnum" id="resMonths" name="resMonths" inputmode="numeric" maxlength="2" placeholder="e.g. 6" />
+            </div>
+          </div>
+
+          <div class="reveal-row" style="margin-top:18px">
+            <div id="prevAddrSlot"></div>
+            <button type="button" class="add-btn" id="addPrevAddr">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+              Add a previous address
+            </button>
+          </div>
+        </section>
+
+        <!-- STEP 3 — WORK AUTHORIZATION & ID -->
+        <section class="step" data-step="2" aria-labelledby="t2">
+          <header class="step-head">
+            <div class="step-kicker"><span class="k-num">03</span> Work authorization <span class="k-bar"></span></div>
+            <h2 class="step-title" id="t2" tabindex="-1">Eligibility &amp; identification</h2>
+            <p class="step-lede">Confirm your eligibility to work and the government ID we’ll use to confirm your identity.</p>
+          </header>
+
+          <fieldset id="workAuthSet">
+            <label class="label">Are you legally authorized to work in the United States? <span class="req" aria-hidden="true">*</span></label>
+            <div class="choices" role="radiogroup" aria-label="Authorized to work in the US">
+              <label class="choice"><input type="radio" name="workAuth" value="Yes" /><span>Yes</span></label>
+              <label class="choice"><input type="radio" name="workAuth" value="No" /><span>No</span></label>
+            </div>
+            <p class="err">Choose yes or no.</p>
+          </fieldset>
+
+          <fieldset id="sponsorSet" style="margin-top:22px">
+            <label class="label">Will you now or in the future require sponsorship for employment? <span class="req" aria-hidden="true">*</span></label>
+            <div class="choices" role="radiogroup" aria-label="Require sponsorship">
+              <label class="choice"><input type="radio" name="sponsor" value="No" /><span>No</span></label>
+              <label class="choice"><input type="radio" name="sponsor" value="Yes" /><span>Yes</span></label>
+            </div>
+            <p class="err">Choose yes or no.</p>
+          </fieldset>
+
+          <div class="grid col-2" style="margin-top:22px">
+            <div class="field">
+              <label class="label" for="idType">Government ID type <span class="req" aria-hidden="true">*</span></label>
+              <select class="select" id="idType" name="idType">
+                <option value="">Select…</option>
+                <option>Driver’s license</option>
+                <option>State ID card</option>
+                <option>Passport</option>
+                <option>Permanent resident card</option>
+              </select>
+              <p class="err">Select your ID type.</p>
+            </div>
+            <div class="field">
+              <label class="label" for="idRegion">Issuing state / country <span class="req" aria-hidden="true">*</span></label>
+              <input class="input" id="idRegion" name="idRegion" placeholder="e.g. Alabama" />
+              <p class="err">Enter the issuing state or country.</p>
+            </div>
+            <div class="field span-2">
+              <label class="label" for="idNumber">ID number <span class="req" aria-hidden="true">*</span></label>
+              <input class="input tnum" id="idNumber" name="idNumber" autocomplete="off" />
+              <p class="hint">As printed on the document you selected above.</p>
+              <p class="err">Enter your ID number.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- STEP 4 — EMPLOYMENT -->
+        <section class="step" data-step="3" aria-labelledby="t3">
+          <header class="step-head">
+            <div class="step-kicker"><span class="k-num">04</span> Employment <span class="k-bar"></span></div>
+            <h2 class="step-title" id="t3" tabindex="-1">Employment history</h2>
+            <p class="step-lede">Start with your most recent position. Add earlier roles to cover the period we’re verifying.</p>
+          </header>
+
+          <div id="employerSlot"></div>
+
+          <button type="button" class="add-btn" id="addEmployer">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+            Add another employer
+          </button>
+        </section>
+
+        <!-- STEP 5 — REVIEW & AUTHORIZE -->
+        <section class="step" data-step="4" aria-labelledby="t4">
+          <header class="step-head">
+            <div class="step-kicker"><span class="k-num">05</span> Review &amp; authorize <span class="k-bar"></span></div>
+            <h2 class="step-title" id="t4" tabindex="-1">Review and authorize</h2>
+            <p class="step-lede">Check your details, read the disclosure, and authorize the verification.</p>
+          </header>
+
+          <div class="review" id="reviewSummary" aria-live="polite"></div>
+
+          <div class="disclosure">
+            <div class="disclosure-head">Disclosure &amp; authorization</div>
+            <div class="disclosure-body" tabindex="0">
+              <p>DraconX, or a consumer reporting agency acting on its behalf, may obtain a consumer report and/or investigative consumer report about you for employment purposes, including verification of your identity, employment history, education, and criminal records, where permitted by law.</p>
+              <p>You have the right to request a copy of any report obtained and to dispute the accuracy of any information it contains. Information will be used in accordance with the Fair Credit Reporting Act (FCRA) and applicable state law. A summary of your rights under the FCRA is available on request.</p>
+              <p>This authorization remains valid for the duration of the screening process. You may withdraw it in writing at any time, though doing so may affect the consideration of your application.</p>
+            </div>
+          </div>
+
+          <label class="check" id="ack1">
+            <input type="checkbox" name="ackDisclosure" />
+            <span class="ctext">I have read and understand the disclosure above.</span>
+          </label>
+          <label class="check" id="ack2">
+            <input type="checkbox" name="authorize" />
+            <span class="ctext"><b>I authorize</b> DraconX to obtain background verification reports about me for employment purposes.</span>
+          </label>
+          <label class="check" id="ack3">
+            <input type="checkbox" name="certify" />
+            <span class="ctext">I certify that the information I’ve provided is true and complete to the best of my knowledge.</span>
+          </label>
+
+          <div class="grid col-2" style="margin-top:8px">
+            <div class="field">
+              <label class="label" for="signature">Type your full legal name to sign <span class="req" aria-hidden="true">*</span></label>
+              <input class="input" id="signature" name="signature" placeholder="Full legal name" autocomplete="off" />
+              <p class="err">Type your full legal name to sign.</p>
+            </div>
+            <div class="field">
+              <label class="label" for="signDate">Date</label>
+              <input class="input tnum" id="signDate" name="signDate" readonly />
+            </div>
+          </div>
+        </section>
+
+        <!-- CONFIRMATION -->
+        <section class="done" id="done" aria-live="polite">
+          <div class="seal">
+            <svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+          </div>
+          <h2>Verification submitted</h2>
+          <p>Thanks, <span id="doneName">applicant</span>. Your information is encrypted and on its way to the DraconX screening team.</p>
+          <div class="ref-card">
+            <span>Reference</span>
+            <b id="doneRef">DRX-………</b>
+          </div>
+          <div class="next">
+            <h3>What happens next</h3>
+            <ol>
+              <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg><span>We confirm receipt and begin verifying your identity and history.</span></li>
+              <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg><span>If anything needs clarifying, we’ll email <span id="doneEmail">you</span>.</span></li>
+              <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg><span>Most checks finish within 3–5 business days. You can request a copy of your report any time.</span></li>
+            </ol>
+          </div>
+        </section>
+
+        <!-- FOOTER NAV -->
+        <div class="actions" id="actions">
+          <div class="left" id="stepCount">Step 1 of 5</div>
+          <div class="right">
+            <button type="button" class="btn btn-ghost hidden" id="backBtn">Back</button>
+            <button type="button" class="btn btn-primary" id="nextBtn">
+              Continue
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            </button>
+          </div>
+        </div>
+
+      </form>
+    </div>
+  </main>
+</div>
+
+<!-- ===== Templates ===== -->
+<template id="employerTpl">
+  <div class="card employer">
+    <div class="card-head">
+      <h3><span class="pin">#</span> <span class="etitle">Employer</span></h3>
+      <button type="button" class="link-btn remove-employer">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>
+        Remove
+      </button>
+    </div>
+    <div class="grid col-2">
+      <div class="field">
+        <label class="label">Employer name <span class="req" aria-hidden="true">*</span></label>
+        <input class="input" data-name="employer" />
+        <p class="err">Enter the employer name.</p>
+      </div>
+      <div class="field">
+        <label class="label">Job title <span class="req" aria-hidden="true">*</span></label>
+        <input class="input" data-name="title" />
+        <p class="err">Enter your job title.</p>
+      </div>
+    </div>
+    <div class="grid col-2" style="margin-top:18px">
+      <div class="field">
+        <label class="label">Supervisor name <span class="opt">Optional</span></label>
+        <input class="input" data-name="supervisor" />
+      </div>
+      <div class="field">
+        <label class="label">Supervisor phone or email <span class="opt">Optional</span></label>
+        <input class="input" data-name="supervisorContact" />
+      </div>
+    </div>
+    <div class="grid col-2" style="margin-top:18px">
+      <div class="field">
+        <label class="label">Start date <span class="req" aria-hidden="true">*</span></label>
+        <input class="input tnum" data-name="startDate" type="month" />
+        <p class="err">Enter your start date.</p>
+      </div>
+      <div class="field">
+        <label class="label">End date <span class="opt end-opt">Optional</span></label>
+        <input class="input tnum" data-name="endDate" type="month" />
+      </div>
+    </div>
+    <label class="check current-check" style="margin-top:18px;margin-bottom:0">
+      <input type="checkbox" data-name="current" />
+      <span class="ctext">I currently work here</span>
+    </label>
+    <div class="grid col-2" style="margin-top:18px">
+      <div class="field">
+        <label class="label">Reason for leaving <span class="opt reason-opt">Optional</span></label>
+        <input class="input" data-name="reasonLeaving" />
+      </div>
+      <fieldset class="contact-set">
+        <label class="label">May we contact this employer? <span class="req" aria-hidden="true">*</span></label>
+        <div class="choices" role="radiogroup">
+          <label class="choice"><input type="radio" data-name="mayContact" value="Yes" /><span>Yes</span></label>
+          <label class="choice"><input type="radio" data-name="mayContact" value="After offer" /><span>After offer</span></label>
+        </div>
+        <p class="err">Choose an option.</p>
+      </fieldset>
+    </div>
+  </div>
+</template>
+
+<template id="prevAddrTpl">
+  <div class="card prev-addr">
+    <div class="card-head">
+      <h3><span class="pin">↩</span> Previous address</h3>
+      <button type="button" class="link-btn remove-prev">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>
+        Remove
+      </button>
+    </div>
+    <div class="grid">
+      <div class="field span-2">
+        <label class="label">Street address <span class="req" aria-hidden="true">*</span></label>
+        <input class="input" data-name="paddr1" />
+        <p class="err">Enter the street address.</p>
+      </div>
+    </div>
+    <div class="grid col-3" style="margin-top:18px">
+      <div class="field">
+        <label class="label">City <span class="req" aria-hidden="true">*</span></label>
+        <input class="input" data-name="pcity" />
+        <p class="err">Enter the city.</p>
+      </div>
+      <div class="field">
+        <label class="label">State <span class="req" aria-hidden="true">*</span></label>
+        <select class="select pstate" data-name="pstate"><option value="">Select…</option></select>
+        <p class="err">Select the state.</p>
+      </div>
+      <div class="field">
+        <label class="label">ZIP <span class="req" aria-hidden="true">*</span></label>
+        <input class="input tnum" data-name="pzip" inputmode="numeric" maxlength="10" />
+        <p class="err">Enter the ZIP.</p>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script>
+(function(){
+  "use strict";
+
+  var TOKEN = "__TOKEN__"; // injected by the server for this candidate's link
+
+  var STATES =["AL","AK","AZ","AR","CA","CO","CT","DE","FL","GA","HI","ID","IL","IN","IA","KS","KY","LA","ME","MD","MA","MI","MN","MS","MO","MT","NE","NV","NH","NJ","NM","NY","NC","ND","OH","OK","OR","PA","RI","SC","SD","TN","TX","UT","VT","VA","WA","WV","WI","WY","DC"];
+  var STEP_NAMES = ["Identity","Address history","Work authorization","Employment","Review & authorize"];
+  var TOTAL = 5;
+  var current = 0;
+  var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  var $  = function(s,c){return (c||document).querySelector(s);};
+  var $$ = function(s,c){return Array.prototype.slice.call((c||document).querySelectorAll(s));};
+
+  /* ---------- Populate state dropdowns ---------- */
+  function fillStates(sel){
+    STATES.forEach(function(s){
+      var o=document.createElement("option"); o.value=s; o.textContent=s; sel.appendChild(o);
+    });
+  }
+  fillStates($("#state"));
+
+  /* ---------- Session reference (client-side demo id) ---------- */
+  function makeRef(){
+    var t = Date.now().toString(36).toUpperCase();
+    var r = Math.floor(Math.random()*1296).toString(36).toUpperCase();
+    while(r.length<2) r="0"+r;
+    var tail = (t+r).slice(-7);
+    return "DRX-" + tail.slice(0,3) + "-" + tail.slice(3);
+  }
+  var SESSION_REF = makeRef();
+  $("#sessionRef").textContent = SESSION_REF;
+
+  /* ---------- Today's date for signature ---------- */
+  (function(){
+    var d = new Date();
+    var months=["January","February","March","April","May","June","July","August","September","October","November","December"];
+    $("#signDate").value = months[d.getMonth()]+" "+d.getDate()+", "+d.getFullYear();
+  })();
+
+  /* ---------- Guilloché rosettes (signature texture) ---------- */
+  function rosette(svg, opts){
+    var cx=200, cy=200, ns="http://www.w3.org/2000/svg";
+    var rings=opts.rings, R=opts.R, offset=opts.offset, stroke=opts.stroke, sw=opts.sw, op=opts.op;
+    for(var pass=0; pass<opts.passes; pass++){
+      var rr = R - pass*opts.passGap;
+      var off = offset - pass*4;
+      for(var i=0;i<rings;i++){
+        var a = (i/rings)*Math.PI*2;
+        var c = document.createElementNS(ns,"circle");
+        c.setAttribute("cx",(cx+Math.cos(a)*off).toFixed(2));
+        c.setAttribute("cy",(cy+Math.sin(a)*off).toFixed(2));
+        c.setAttribute("r",rr.toFixed(2));
+        c.setAttribute("fill","none");
+        c.setAttribute("stroke",stroke);
+        c.setAttribute("stroke-width",sw);
+        c.setAttribute("opacity",op);
+        svg.appendChild(c);
+      }
+    }
+  }
+  rosette($("#gx1"),{rings:34,R:120,offset:62,passes:2,passGap:34,stroke:"#c8f8a9",sw:.8,op:.5});
+  rosette($("#gx2"),{rings:30,R:130,offset:70,passes:2,passGap:40,stroke:"#ffffff",sw:.7,op:.32});
+
+  /* ---------- Validation helpers ---------- */
+  function setInvalid(fieldEl, bad){
+    if(!fieldEl) return;
+    fieldEl.classList.toggle("invalid", !!bad);
+    var input = fieldEl.querySelector("input,select,textarea");
+    if(input) input.setAttribute("aria-invalid", bad?"true":"false");
+  }
+  function digits(v){return (v||"").replace(/\D/g,"");}
+
+  var rules = {
+    required: function(v){return v.trim().length>0;},
+    ssn:   function(v){return digits(v).length===9;},
+    email: function(v){return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim());},
+    phone: function(v){return digits(v).length===10;},
+    zip:   function(v){return /^\d{5}(-?\d{4})?$/.test(v.trim());},
+    intnum:function(v){return /^\d{1,2}$/.test(v.trim());},
+    date:  function(v){return v.trim().length>0;}
+  };
+
+  // returns true if the field (wrapper) passes
+  function checkField(field){
+    if(field.closest(".step") && !field.closest(".step").classList.contains("is-active")) {}
+    var input = field.querySelector("input,select,textarea");
+    if(!input) return true;
+    var v = input.value || "";
+    var required = field.querySelector(".req") || input.hasAttribute("data-req");
+    var ok = true;
+    var kind = input.getAttribute("data-rule");
+    if(input.id==="ssn" || kind==="ssn") ok = rules.ssn(v);
+    else if(input.id==="email" || input.type==="email") ok = rules.email(v);
+    else if(input.id==="phone" || kind==="phone") ok = rules.phone(v);
+    else if(input.id==="zip" || (input.getAttribute("data-name")==="pzip")) ok = rules.zip(v) || (!required && !v);
+    else if(input.id==="resYears") ok = rules.intnum(v);
+    else if(input.type==="date") ok = required ? rules.date(v) : true;
+    else if(required) ok = rules.required(v);
+    // if not required and empty -> ok
+    if(!required && v.trim()==="") ok = true;
+    setInvalid(field, !ok);
+    return ok;
+  }
+
+  function checkRadioFieldset(fs){
+    var checked = fs.querySelector("input[type=radio]:checked");
+    var ok = !!checked;
+    fs.classList.toggle("invalid", !ok);
+    return ok;
+  }
+
+  function validateStep(stepEl){
+    var ok = true, firstBad=null;
+
+    // text/select/textarea fields with a .req marker (or pzip etc.)
+    $$(".field", stepEl).forEach(function(field){
+      // skip fields inside templates already cloned (they're live) — all live here
+      var input = field.querySelector("input,select,textarea");
+      if(!input) return;
+      var isRequired = !!field.querySelector(".req");
+      // previous-address fields are required only if the block exists (it does if rendered)
+      if(!isRequired){
+        // still validate format if value present (email/zip) handled in checkField
+        if(input.value.trim()!==""){ if(!checkField(field)){ ok=false; if(!firstBad)firstBad=input; } }
+        else { setInvalid(field,false); }
+        return;
+      }
+      if(!checkField(field)){ ok=false; if(!firstBad) firstBad=input; }
+    });
+
+    // radio fieldsets that are required
+    $$("fieldset", stepEl).forEach(function(fs){
+      if(!fs.querySelector(".req")) return;
+      if(!checkRadioFieldset(fs)){ ok=false; if(!firstBad) firstBad=fs.querySelector("input"); }
+    });
+
+    if(firstBad){
+      firstBad.focus({preventScroll:false});
+      var fb = firstBad.closest(".field, fieldset");
+      if(fb) fb.scrollIntoView({behavior: reduceMotion?"auto":"smooth", block:"center"});
+    }
+    return ok;
+  }
+
+  /* live: clear error as the user fixes it */
+  document.addEventListener("input", function(e){
+    var t=e.target;
+    var field=t.closest(".field");
+    if(field && field.classList.contains("invalid")) checkField(field);
+    var fs=t.closest("fieldset");
+    if(fs && fs.classList.contains("invalid") && t.type==="radio") checkRadioFieldset(fs);
+  });
+
+  /* ---------- Input formatting ---------- */
+  // SSN -> ###-##-####
+  var ssn = $("#ssn");
+  ssn.addEventListener("input", function(){
+    var d = digits(ssn.value).slice(0,9);
+    var out=d;
+    if(d.length>5) out=d.slice(0,3)+"-"+d.slice(3,5)+"-"+d.slice(5);
+    else if(d.length>3) out=d.slice(0,3)+"-"+d.slice(3);
+    ssn.value=out;
+  });
+  // SSN show/hide
+  var ssnToggle=$("#ssnToggle");
+  ssnToggle.addEventListener("click", function(){
+    var show = ssn.type==="password";
+    ssn.type = show ? "text" : "password";
+    ssnToggle.setAttribute("aria-pressed", show?"true":"false");
+    ssnToggle.setAttribute("aria-label", (show?"Hide":"Show")+" Social Security Number");
+    $("#ssnToggleText").textContent = show ? "Hide" : "Show";
+    var eye=$("#ssnEye");
+    eye.innerHTML = show
+      ? '<path d="M9.9 4.24A9.1 9.1 0 0 1 12 4c6.5 0 10 7 10 7a18 18 0 0 1-2.16 3.19M6.6 6.6A18 18 0 0 0 2 11s3.5 7 10 7a9 9 0 0 0 5.4-1.6M1 1l22 22"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>'
+      : '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>';
+  });
+  // phone -> (###) ###-####
+  var phone=$("#phone");
+  phone.addEventListener("input", function(){
+    var d=digits(phone.value).slice(0,10), out="";
+    if(d.length>6) out="("+d.slice(0,3)+") "+d.slice(3,6)+"-"+d.slice(6);
+    else if(d.length>3) out="("+d.slice(0,3)+") "+d.slice(3);
+    else if(d.length>0) out="("+d;
+    phone.value=out;
+  });
+  // ZIP & numeric-only fields
+  ["zip","resYears","resMonths"].forEach(function(id){
+    var el=$("#"+id); if(!el) return;
+    el.addEventListener("input", function(){
+      if(id==="zip"){ el.value = el.value.replace(/[^\d-]/g,"").slice(0,10); }
+      else { el.value = digits(el.value).slice(0,2); }
+    });
+  });
+
+  /* ---------- Checkbox visual state ---------- */
+  document.addEventListener("change", function(e){
+    if(e.target.matches(".check input[type=checkbox]")){
+      var box=e.target.closest(".check");
+      box.classList.toggle("is-checked", e.target.checked);
+      if(e.target.checked) box.classList.remove("invalid");
+    }
+  });
+
+  /* ---------- Employers (repeatable) ---------- */
+  var employerSlot=$("#employerSlot");
+  var empTpl=$("#employerTpl");
+  function ordinal(n){var s=["th","st","nd","rd"],v=n%100;return n+(s[(v-20)%10]||s[v]||s[0]);}
+  function relabelEmployers(){
+    $$(".employer", employerSlot).forEach(function(card,i){
+      card.querySelector(".pin").textContent = i+1;
+      card.querySelector(".etitle").textContent = i===0 ? "Most recent employer" : ordinal(i+1)+" employer";
+      var rm=card.querySelector(".remove-employer");
+      rm.style.display = i===0 ? "none" : "";
+    });
+  }
+  function addEmployer(){
+    var node=empTpl.content.firstElementChild.cloneNode(true);
+    employerSlot.appendChild(node);
+    relabelEmployers();
+    return node;
+  }
+  employerSlot.addEventListener("click", function(e){
+    var rm=e.target.closest(".remove-employer");
+    if(rm){ rm.closest(".employer").remove(); relabelEmployers(); }
+  });
+  // "currently work here" toggles end date
+  employerSlot.addEventListener("change", function(e){
+    if(e.target.matches('[data-name="current"]')){
+      var card=e.target.closest(".employer");
+      var end=card.querySelector('[data-name="endDate"]');
+      end.disabled=e.target.checked;
+      if(e.target.checked){ end.value=""; end.closest(".field").classList.remove("invalid"); }
+    }
+  });
+  addEmployer(); // seed one
+
+  /* ---------- Previous address (optional) ---------- */
+  var prevSlot=$("#prevAddrSlot"), prevTpl=$("#prevAddrTpl"), addPrevBtn=$("#addPrevAddr");
+  addPrevBtn.addEventListener("click", function(){
+    if(prevSlot.children.length) return;
+    var node=prevTpl.content.firstElementChild.cloneNode(true);
+    fillStates(node.querySelector(".pstate"));
+    prevSlot.appendChild(node);
+    addPrevBtn.style.display="none";
+    node.querySelector("input").focus();
+  });
+  prevSlot.addEventListener("click", function(e){
+    if(e.target.closest(".remove-prev")){
+      prevSlot.innerHTML="";
+      addPrevBtn.style.display="";
+    }
+  });
+
+  /* ---------- Validate employer step (custom: handle disabled end date + radios) ---------- */
+  function validateEmployers(stepEl){
+    var ok=true, firstBad=null;
+    $$(".employer", stepEl).forEach(function(card){
+      $$(".field", card).forEach(function(field){
+        var input=field.querySelector("input,select,textarea");
+        if(!input) return;
+        if(input.disabled){ setInvalid(field,false); return; }
+        var isReq=!!field.querySelector(".req");
+        if(!isReq){ setInvalid(field,false); return; }
+        if(!checkField(field)){ ok=false; if(!firstBad)firstBad=input; }
+      });
+      $$("fieldset", card).forEach(function(fs){
+        if(!fs.querySelector(".req")) return;
+        if(!checkRadioFieldset(fs)){ ok=false; if(!firstBad)firstBad=fs.querySelector("input"); }
+      });
+    });
+    if(firstBad){ firstBad.focus(); var fb=firstBad.closest(".field,fieldset"); if(fb) fb.scrollIntoView({behavior:reduceMotion?"auto":"smooth",block:"center"}); }
+    return ok;
+  }
+
+  /* ---------- Consent step validation ---------- */
+  function validateConsent(stepEl){
+    var ok=true, firstBad=null;
+    ["ack1","ack2","ack3"].forEach(function(id){
+      var box=$("#"+id), cb=box.querySelector("input");
+      if(!cb.checked){ box.classList.add("invalid"); ok=false; if(!firstBad)firstBad=box; }
+      else box.classList.remove("invalid");
+    });
+    var sig=$("#signature").closest(".field");
+    if(!checkField(sig)){ ok=false; if(!firstBad)firstBad=$("#signature"); }
+    if(firstBad){ (firstBad.querySelector?firstBad.querySelector("input"):firstBad).focus(); firstBad.scrollIntoView({behavior:reduceMotion?"auto":"smooth",block:"center"}); }
+    return ok;
+  }
+
+  /* ---------- Review summary builder ---------- */
+  function val(id){var el=$("#"+id);return el?el.value.trim():"";}
+  function maskSSN(){var d=digits($("#ssn").value);return d.length===9 ? "•••-••-"+d.slice(5) : "—";}
+  function row(dt,dd){
+    return '<div class="review-row"><dt>'+dt+'</dt><dd'+(dd?'':' class="empty"')+'>'+(dd?escapeHtml(dd):"Not provided")+'</dd></div>';
+  }
+  function escapeHtml(s){return String(s).replace(/[&<>"]/g,function(c){return({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c];});}
+  function group(title, stepIndex, rowsHtml){
+    return '<div class="review-group"><div class="review-gt"><span>'+title+'</span>'+
+      '<button type="button" data-goto="'+stepIndex+'">Edit</button></div>'+rowsHtml+'</div>';
+  }
+  function buildReview(){
+    var name=[val("firstName"),val("middleName"),val("lastName")].filter(Boolean).join(" ");
+    var addr=[val("addr1"),val("addr2")].filter(Boolean).join(", ");
+    var cityline=[val("city"),val("state"),val("zip")].filter(Boolean).join(", ");
+    var tenure=(val("resYears")||"0")+" yr"+(val("resMonths")?" "+val("resMonths")+" mo":"");
+
+    var html="";
+    html+=group("Identity",0,
+      row("Legal name",name)+
+      row("Other names",val("otherNames"))+
+      row("Date of birth",val("dob"))+
+      row("SSN",maskSSN())+
+      row("Email",val("email"))+
+      row("Phone",val("phone")));
+
+    var addrRows=row("Current address",addr)+row("",cityline)+row("Time there",tenure);
+    var prev=$(".prev-addr");
+    if(prev){
+      var pv=function(n){var el=prev.querySelector('[data-name="'+n+'"]');return el?el.value.trim():"";};
+      addrRows+=row("Previous",[pv("paddr1"),pv("pcity"),pv("pstate"),pv("pzip")].filter(Boolean).join(", "));
+    }
+    html+=group("Address history",1,addrRows);
+
+    html+=group("Work authorization",2,
+      row("Authorized to work",radioVal("workAuth"))+
+      row("Needs sponsorship",radioVal("sponsor"))+
+      row("ID type",val("idType"))+
+      row("Issuing region",val("idRegion"))+
+      row("ID number",val("idNumber")));
+
+    var empRows="";
+    $$(".employer").forEach(function(card,i){
+      var g=function(n){var el=card.querySelector('[data-name="'+n+'"]');return el?el.value.trim():"";};
+      var cur=card.querySelector('[data-name="current"]').checked;
+      var span=g("startDate")+" – "+(cur?"Present":(g("endDate")||"—"));
+      var rc=card.querySelector('[data-name="mayContact"]:checked');
+      empRows+=row((i===0?"Most recent":ordinal(i+1)), (g("employer")||"—")+(g("title")?" · "+g("title"):""));
+      empRows+=row("", span + (rc?"  ·  contact: "+rc.value:""));
+    });
+    html+=group("Employment",3,empRows);
+
+    $("#reviewSummary").innerHTML=html;
+  }
+  function radioVal(name){var el=document.querySelector('input[name="'+name+'"]:checked');return el?el.value:"";}
+
+  // Edit buttons in review jump to step
+  $("#reviewSummary").addEventListener("click", function(e){
+    var b=e.target.closest("[data-goto]");
+    if(b) goTo(parseInt(b.getAttribute("data-goto"),10));
+  });
+
+  /* ---------- Step navigation ---------- */
+  var steps=$$(".step");
+  var navItems=$$(".nav-step");
+  var backBtn=$("#backBtn"), nextBtn=$("#nextBtn");
+
+  function render(){
+    steps.forEach(function(s,i){ s.classList.toggle("is-active", i===current); });
+    navItems.forEach(function(n,i){
+      n.classList.toggle("is-done", i<current);
+      if(i<current) n.setAttribute("aria-current","false");
+      if(i===current) n.setAttribute("aria-current","step"); else n.removeAttribute("aria-current");
+    });
+    // footer
+    backBtn.classList.toggle("hidden", current===0);
+    var last = current===TOTAL-1;
+    nextBtn.innerHTML = last
+      ? 'Submit verification <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>'
+      : 'Continue <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+    $("#stepCount").textContent = "Step "+(current+1)+" of "+TOTAL;
+    // mobile progress
+    $("#pfill").style.width = ((current+1)/TOTAL*100)+"%";
+    $("#pnum").textContent = current+1;
+    $("#pname").textContent = STEP_NAMES[current];
+    // focus the heading for screen readers / keyboard
+    var h=steps[current].querySelector(".step-title");
+    if(h) h.focus({preventScroll:true});
+    window.scrollTo({top:0,behavior:reduceMotion?"auto":"smooth"});
+  }
+
+  function validateCurrent(){
+    var stepEl=steps[current];
+    if(current===3) return validateEmployers(stepEl);
+    if(current===4) return validateConsent(stepEl);
+    return validateStep(stepEl);
+  }
+
+  function goTo(i){
+    if(i>current){ // moving forward: validate everything in between
+      for(var s=current;s<i;s++){
+        current=s;
+        if(!validateCurrent()){ render(); return; }
+      }
+    }
+    current=i;
+    if(current===4) buildReview();
+    render();
+  }
+
+  nextBtn.addEventListener("click", function(){
+    if(!validateCurrent()) return;
+    if(current===TOTAL-1){ submit(); return; }
+    current++;
+    if(current===4) buildReview();
+    render();
+  });
+  backBtn.addEventListener("click", function(){
+    if(current>0){ current--; render(); }
+  });
+
+  // Enter key advances (except in textarea)
+  $("#form").addEventListener("keydown", function(e){
+    if(e.key==="Enter" && e.target.tagName!=="TEXTAREA"){
+      e.preventDefault();
+      if(current<TOTAL-1) nextBtn.click();
+    }
+  });
+
+  $("#addEmployer").addEventListener("click", function(){
+    var node=addEmployer();
+    node.scrollIntoView({behavior:reduceMotion?"auto":"smooth",block:"center"});
+    node.querySelector("input").focus();
+  });
+
+  /* ---------- Submit ---------- */
+  function collectData(){
+    function g(id){var e=document.getElementById(id);return e?e.value.trim():"";}
+    var employers=[];
+    $$(".employer").forEach(function(card){
+      function f(n){var e=card.querySelector('[data-name="'+n+'"]');return e?e.value.trim():"";}
+      var cur=card.querySelector('[data-name="current"]').checked;
+      var rc=card.querySelector('[data-name="mayContact"]:checked');
+      employers.push({
+        employer:f("employer"), title:f("title"), supervisor:f("supervisor"),
+        supervisorContact:f("supervisorContact"), startDate:f("startDate"),
+        endDate:cur?"":f("endDate"), current:cur, reasonLeaving:f("reasonLeaving"),
+        mayContact:rc?rc.value:""
+      });
+    });
+    var prev=$(".prev-addr"), prevObj=null;
+    if(prev){
+      var pv=function(n){var e=prev.querySelector('[data-name="'+n+'"]');return e?e.value.trim():"";};
+      prevObj={paddr1:pv("paddr1"),pcity:pv("pcity"),pstate:pv("pstate"),pzip:pv("pzip")};
+    }
+    return {
+      identity:{firstName:g("firstName"),middleName:g("middleName"),lastName:g("lastName"),
+        otherNames:g("otherNames"),dob:g("dob"),ssn:g("ssn"),email:g("email"),phone:g("phone")},
+      address:{addr1:g("addr1"),addr2:g("addr2"),city:g("city"),state:g("state"),
+        zip:g("zip"),resYears:g("resYears"),resMonths:g("resMonths")},
+      prevAddress:prevObj,
+      work:{workAuth:radioVal("workAuth"),sponsor:radioVal("sponsor"),
+        idType:g("idType"),idRegion:g("idRegion"),idNumber:g("idNumber")},
+      employers:employers,
+      consent:{ackDisclosure:$("#ack1 input").checked,authorize:$("#ack2 input").checked,
+        certify:$("#ack3 input").checked},
+      signature:g("signature"), signDate:g("signDate")
+    };
+  }
+
+  function showSubmitError(msg){
+    var box=$("#submitError");
+    if(!box){
+      box=document.createElement("p");
+      box.id="submitError"; box.setAttribute("role","alert");
+      box.style.cssText="color:var(--danger);background:var(--danger-bg);border:1.5px solid var(--danger);"
+        +"border-radius:10px;padding:12px 14px;margin:18px 0 0;font-size:13.5px;font-weight:500";
+      $("#actions").parentNode.insertBefore(box, $("#actions"));
+    }
+    box.textContent=msg; box.style.display="block";
+    box.scrollIntoView({behavior:reduceMotion?"auto":"smooth",block:"center"});
+  }
+
+  function showConfirmation(ref){
+    var fullName=[val("firstName"),val("lastName")].filter(Boolean).join(" ") || "there";
+    $("#done").classList.add("is-active");
+    steps.forEach(function(s){s.classList.remove("is-active");});
+    $("#actions").style.display="none";
+    if(document.querySelector(".topbar")){ $("#pfill").style.width="100%"; $("#pnum").textContent="5"; $("#pname").textContent="Submitted"; }
+    navItems.forEach(function(n){n.classList.add("is-done");n.removeAttribute("aria-current");});
+    $("#doneName").textContent=fullName;
+    $("#doneEmail").textContent=val("email")||"you";
+    $("#doneRef").textContent=ref||SESSION_REF;
+    $("#done").setAttribute("tabindex","-1");
+    window.scrollTo({top:0,behavior:reduceMotion?"auto":"smooth"});
+  }
+
+  function submit(){
+    var data=collectData();
+    var box=$("#submitError"); if(box) box.style.display="none";
+    nextBtn.disabled=true; backBtn.disabled=true;
+    var orig=nextBtn.innerHTML; nextBtn.innerHTML="Submitting…";
+    fetch("/api/bgv/"+TOKEN,{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify(data)
+    })
+    .then(function(r){return r.json().then(function(j){return {ok:r.ok,j:j};});})
+    .then(function(res){
+      if(res.ok && res.j && res.j.ok){ showConfirmation(res.j.ref); }
+      else { throw new Error((res.j && res.j.error) || "Submission failed. Please try again."); }
+    })
+    .catch(function(err){
+      nextBtn.disabled=false; backBtn.disabled=false; nextBtn.innerHTML=orig;
+      showSubmitError(err.message || "We couldn’t submit your form. Check your connection and try again.");
+    });
+  }
+
+  render();
+})();
+</script>
+</body>
+</html>

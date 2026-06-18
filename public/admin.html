@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>DraconX BGV — Console</title>
+<link rel="icon" type="image/png" href="/assets/favicon.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet" />
+<style>
+  :root{--ink:#0f3d3a;--ink-deep:#08231f;--ink-line:#1d534f;--lime:#c8f8a9;--lime-deep:#7bbf5a;
+    --paper:#f2f5f1;--white:#fff;--text:#16201e;--muted:#5b6b67;--faint:#8a9994;--border:#dde4df;
+    --border-strong:#c3cdc7;--field:#f7faf7;--danger:#b23a2e;--danger-bg:#fbeeec;--ok:#1f6f4a;--ok-bg:#e8f4ec;
+    --amber:#8a6d1f;--amber-bg:#f7f0dc;--serif:"Times New Roman",Times,Georgia,serif;--sans:"DM Sans",system-ui,sans-serif;}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:var(--sans);background:var(--paper);color:var(--text);-webkit-font-smoothing:antialiased}
+  ::selection{background:var(--lime);color:var(--ink-deep)}
+
+  .topbar{background:var(--ink);color:#fff;padding:0 28px;height:62px;display:flex;align-items:center;
+    justify-content:space-between;position:sticky;top:0;z-index:10}
+  .topbar .left{display:flex;align-items:center;gap:16px}
+  .topbar img{height:26px}
+  .topbar .tag{font-size:12px;color:#a8c8bd;border-left:1px solid var(--ink-line);padding-left:16px}
+  .logout{background:transparent;border:1px solid var(--ink-line);color:#dcefe2;font-family:var(--sans);
+    font-size:13px;font-weight:600;padding:8px 14px;border-radius:9px;cursor:pointer}
+  .logout:hover{background:rgba(255,255,255,.06)}
+
+  .wrap{max-width:880px;margin:0 auto;padding:34px 24px 64px}
+
+  .tabs{display:flex;gap:6px;background:#e7ece7;padding:5px;border-radius:12px;width:fit-content;margin-bottom:28px}
+  .tab{border:0;background:transparent;font-family:var(--sans);font-size:14px;font-weight:600;color:var(--muted);
+    padding:9px 18px;border-radius:9px;cursor:pointer;transition:all .15s}
+  .tab.active{background:var(--white);color:var(--ink);box-shadow:0 1px 3px rgba(8,35,31,.12)}
+
+  .panel{display:none}
+  .panel.active{display:block;animation:fade .3s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+  h1{font-family:var(--serif);font-weight:400;font-size:28px;margin:0 0 6px}
+  .lede{color:var(--muted);font-size:15px;margin:0 0 24px;max-width:60ch}
+
+  .card{background:var(--white);border:1.5px solid var(--border);border-radius:16px;padding:24px}
+  .gen-row{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap}
+  .gen-row .field{flex:1;min-width:220px}
+  label{display:block;font-size:13px;font-weight:600;margin-bottom:7px}
+  .input{width:100%;font-family:var(--sans);font-size:15px;padding:12px 14px;background:var(--field);
+    border:1.5px solid var(--border);border-radius:10px;transition:border-color .15s,box-shadow .15s}
+  .input:focus{outline:none;border-color:var(--ink);background:#fff;box-shadow:0 0 0 4px rgba(15,61,58,.1)}
+  .btn{background:var(--ink);color:#fff;border:0;border-radius:11px;padding:12px 22px;font-family:var(--sans);
+    font-size:14.5px;font-weight:600;cursor:pointer;white-space:nowrap;transition:background .15s}
+  .btn:hover{background:var(--ink-deep)}
+  .btn:disabled{opacity:.6;cursor:default}
+  .btn-sm{padding:8px 14px;border-radius:9px;font-size:13px}
+  .btn-ghost{background:transparent;color:var(--ink);border:1.5px solid var(--border-strong)}
+  .btn-ghost:hover{background:#eef5f1;border-color:var(--ink)}
+
+  .result{margin-top:20px;border:1.5px solid var(--lime-deep);background:#f3fbec;border-radius:12px;
+    padding:18px;display:none}
+  .result.show{display:block;animation:fade .3s ease}
+  .result .who{font-size:13px;color:var(--muted);margin-bottom:8px}
+  .result .who b{color:var(--text)}
+  .urlbox{display:flex;gap:10px;align-items:center}
+  .url{flex:1;font-family:var(--sans);font-size:14px;background:#fff;border:1.5px solid var(--border);
+    border-radius:9px;padding:11px 13px;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+  .section-h{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);
+    margin:34px 0 14px}
+
+  table{width:100%;border-collapse:collapse;background:var(--white);border:1.5px solid var(--border);
+    border-radius:14px;overflow:hidden}
+  thead th{text-align:left;font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;
+    color:var(--muted);padding:13px 16px;background:#fafcfa;border-bottom:1px solid var(--border)}
+  tbody td{padding:14px 16px;font-size:14px;border-top:1px solid var(--border);vertical-align:middle}
+  tbody tr:first-child td{border-top:0}
+  .name{font-weight:600}
+  .sub{color:var(--faint);font-size:12.5px;margin-top:2px}
+  .badge{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:4px 10px;border-radius:99px}
+  .badge .dot{width:6px;height:6px;border-radius:50%}
+  .b-pending{background:var(--amber-bg);color:var(--amber)} .b-pending .dot{background:var(--amber)}
+  .b-submitted{background:var(--ok-bg);color:var(--ok)} .b-submitted .dot{background:var(--ok)}
+  .b-sent{background:var(--ok-bg);color:var(--ok)} .b-sent .dot{background:var(--ok)}
+  .b-failed{background:var(--danger-bg);color:var(--danger)} .b-failed .dot{background:var(--danger)}
+  .link{color:var(--ink);font-weight:600;text-decoration:none;font-size:13px}
+  .link:hover{text-decoration:underline}
+  .copy{cursor:pointer;color:var(--ink);background:#eef5f1;border:0;border-radius:7px;padding:6px 10px;
+    font-family:var(--sans);font-size:12.5px;font-weight:600}
+  .copy:hover{background:#e2efe7}
+  .empty{padding:40px;text-align:center;color:var(--faint);font-size:14px}
+  .err-inline{color:var(--danger);font-size:13px;margin-top:10px;display:none}
+  .muted-note{font-size:12px;color:var(--faint);margin-top:8px}
+  @media(max-width:560px){
+    .topbar .tag{display:none}.wrap{padding:24px 14px 48px}
+    table,thead,tbody,th,td,tr{display:block}thead{display:none}
+    tbody tr{border:1.5px solid var(--border);border-radius:12px;margin-bottom:12px;padding:6px 4px}
+    tbody td{border:0;padding:8px 14px}
+  }
+</style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="left">
+      <img src="/assets/logo.png" alt="DraconX" />
+      <span class="tag">Background Verification — Console</span>
+    </div>
+    <form method="POST" action="/admin/logout" style="margin:0">
+      <button class="logout" type="submit">Sign out</button>
+    </form>
+  </div>
+
+  <div class="wrap">
+    <div class="tabs" role="tablist">
+      <button class="tab active" data-tab="send" role="tab">Send BGV</button>
+      <button class="tab" data-tab="subs" role="tab">Submitted</button>
+    </div>
+
+    <!-- SEND BGV -->
+    <section class="panel active" id="panel-send">
+      <h1>Send a verification</h1>
+      <p class="lede">Enter the candidate’s name. We’ll generate a unique link for them — opening it greets them by name and walks them through the form.</p>
+
+      <div class="card">
+        <div class="gen-row">
+          <div class="field">
+            <label for="candName">Candidate name</label>
+            <input class="input" id="candName" placeholder="e.g. Jai Langyan" maxlength="120" />
+          </div>
+          <button class="btn" id="genBtn">Generate link</button>
+        </div>
+        <p class="err-inline" id="genErr"></p>
+
+        <div class="result" id="result">
+          <div class="who">Link for <b id="resName">—</b></div>
+          <div class="urlbox">
+            <div class="url" id="resUrl">—</div>
+            <button class="copy" id="resCopy">Copy</button>
+          </div>
+          <p class="muted-note">Send this link to the candidate. It works once — after they submit, it’s marked complete.</p>
+        </div>
+      </div>
+
+      <div class="section-h">Links sent</div>
+      <div id="linksWrap"></div>
+    </section>
+
+    <!-- SUBMISSIONS -->
+    <section class="panel" id="panel-subs">
+      <h1>Submitted verifications</h1>
+      <p class="lede">Completed forms. Each was emailed to the screening team as a PDF on submission — download it here any time.</p>
+      <div id="subsWrap"></div>
+    </section>
+  </div>
+
+<script>
+  var $=function(s,c){return (c||document).querySelector(s);};
+  function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c];});}
+  function fmt(iso){if(!iso)return '—';var d=new Date(iso);if(isNaN(d))return iso;
+    return d.toLocaleString('en-US',{month:'short',day:'numeric',year:'numeric',hour:'2-digit',minute:'2-digit'});}
+
+  // tabs
+  document.querySelectorAll('.tab').forEach(function(t){
+    t.addEventListener('click',function(){
+      document.querySelectorAll('.tab').forEach(function(x){x.classList.remove('active');});
+      document.querySelectorAll('.panel').forEach(function(x){x.classList.remove('active');});
+      t.classList.add('active');
+      $('#panel-'+t.dataset.tab).classList.add('active');
+      if(t.dataset.tab==='subs') loadSubs();
+      if(t.dataset.tab==='send') loadLinks();
+    });
+  });
+
+  function copyText(text,btn){
+    var done=function(){var o=btn.textContent;btn.textContent='Copied';setTimeout(function(){btn.textContent=o;},1400);};
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(done,function(){fallback();});}
+    else fallback();
+    function fallback(){var ta=document.createElement('textarea');ta.value=text;document.body.appendChild(ta);ta.select();
+      try{document.execCommand('copy');}catch(e){}document.body.removeChild(ta);done();}
+  }
+
+  // generate link
+  var genBtn=$('#genBtn'), nameIn=$('#candName');
+  function generate(){
+    var name=nameIn.value.trim();
+    var err=$('#genErr'); err.style.display='none';
+    if(!name){err.textContent='Enter a candidate name.';err.style.display='block';nameIn.focus();return;}
+    genBtn.disabled=true; var o=genBtn.textContent; genBtn.textContent='Generating…';
+    fetch('/api/links',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:name})})
+      .then(function(r){return r.json().then(function(j){return{ok:r.ok,j:j};});})
+      .then(function(res){
+        genBtn.disabled=false; genBtn.textContent=o;
+        if(!res.ok){throw new Error(res.j.error||'Could not create link.');}
+        $('#resName').textContent=res.j.name;
+        $('#resUrl').textContent=res.j.url;
+        $('#result').classList.add('show');
+        nameIn.value='';
+        loadLinks();
+      })
+      .catch(function(e){genBtn.disabled=false;genBtn.textContent=o;err.textContent=e.message;err.style.display='block';});
+  }
+  genBtn.addEventListener('click',generate);
+  nameIn.addEventListener('keydown',function(e){if(e.key==='Enter')generate();});
+  $('#resCopy').addEventListener('click',function(){copyText($('#resUrl').textContent,this);});
+
+  // links list
+  function loadLinks(){
+    fetch('/api/links').then(function(r){return r.json();}).then(function(rows){
+      var wrap=$('#linksWrap');
+      if(!rows.length){wrap.innerHTML='<div class="card empty">No links yet. Generate one above.</div>';return;}
+      var html='<table><thead><tr><th>Candidate</th><th>Status</th><th>Link</th></tr></thead><tbody>';
+      rows.forEach(function(l){
+        var badge=l.status==='submitted'
+          ?'<span class="badge b-submitted"><span class="dot"></span>Submitted</span>'
+          :'<span class="badge b-pending"><span class="dot"></span>Pending</span>';
+        html+='<tr><td><div class="name">'+esc(l.name)+'</div><div class="sub">'+fmt(l.createdAt)+'</div></td>'
+          +'<td>'+badge+'</td>'
+          +'<td><button class="copy" data-url="'+esc(l.url)+'">Copy link</button></td></tr>';
+      });
+      html+='</tbody></table>';
+      wrap.innerHTML=html;
+      wrap.querySelectorAll('.copy').forEach(function(b){b.addEventListener('click',function(){copyText(b.dataset.url,b);});});
+    });
+  }
+
+  // submissions list
+  function loadSubs(){
+    fetch('/api/submissions').then(function(r){return r.json();}).then(function(rows){
+      var wrap=$('#subsWrap');
+      if(!rows.length){wrap.innerHTML='<div class="card empty">No submissions yet.</div>';return;}
+      var html='<table><thead><tr><th>Candidate</th><th>Submitted</th><th>Email</th><th>Report</th></tr></thead><tbody>';
+      rows.forEach(function(s){
+        var eb=s.emailStatus==='sent'
+          ?'<span class="badge b-sent"><span class="dot"></span>Sent</span>'
+          :'<span class="badge b-failed"><span class="dot"></span>Failed</span>';
+        html+='<tr><td><div class="name">'+esc(s.name)+'</div><div class="sub">'+esc(s.ref)+(s.email?' · '+esc(s.email):'')+'</div></td>'
+          +'<td>'+fmt(s.submittedAt)+'</td>'
+          +'<td>'+eb+(s.emailStatus!=='sent'&&s.emailError?'<div class="sub">'+esc(s.emailError)+'</div>':'')+'</td>'
+          +'<td><a class="link" href="/admin/submissions/'+encodeURIComponent(s.id)+'/pdf">Download PDF</a></td></tr>';
+      });
+      html+='</tbody></table>';
+      wrap.innerHTML=html;
+    });
+  }
+
+  loadLinks();
+</script>
+</body>
+</html>

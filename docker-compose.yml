@@ -1,0 +1,14 @@
+services:
+  bgv:
+    build: .
+    image: draconx-bgv:latest
+    container_name: draconx-bgv
+    restart: unless-stopped
+    env_file: .env
+    # Bound to localhost only — nginx on the host reverse-proxies to it.
+    # Port 8754 is not used by any of your existing containers.
+    ports:
+      - "127.0.0.1:8754:8754"
+    volumes:
+      # Persists generated PDFs + the link/submission store across restarts.
+      - ./data:/app/data
